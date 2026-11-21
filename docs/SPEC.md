@@ -71,7 +71,7 @@ The bar reproduces `docs/reference/waybar/config.jsonc` and `style.css`. The `ma
   - Default: `base00` background, `base05` text.
   - Visible on this output but not focused: `base02` background, `base07` text.
   - Focused: `base07` background, `base00` text.
-  - Urgent: `base08` background, `Theme.onCritical` text (`#f8f8f8` in both modes, 5.4:1). waybar's `base05` gave 4.0:1 in dark mode and 2.1:1 in light mode (M7).
+  - Urgent: `base08` background, `Theme.onCritical` text (`base00`: 7.0:1 dark, 8.0:1 light). waybar's `base05` gave 4.0:1 in dark mode and 2.1:1 in light mode under base16 Default (M7).
   - Hover: `base03` background.
 - Buttons have 5 px horizontal padding around a content box of at least 16 px, and no rounded corners. Labels are bold, as the GTK theme draws waybar's buttons. A left click activates the workspace (`I3Workspace.activate()`). The wheel steps to the previous (up or left) or next (down or right) workspace of that output, from the one it shows, and wraps around (after the M8 cutover, the owner's request; until then nothing, as waybar's `disable-scroll`). A wheel notch is one step. Touchpad and TrackPoint scrolling count 60 px per step, and what is left over after a 400 ms pause is dropped, so a short swipe moves one workspace, not several. A step that follows another within 300 ms goes on from the workspace the last one asked for (Q27 in `PLAN.md` section 8).
 - The sway mode follows the workspaces with a 6 px gap (waybar's 4 px margin plus 2 px module spacing). It is hidden in `default`. Other modes show their name in italics, `base00` on `base04`, with 7 px padding (9.0:1 dark, 6.7:1 light; waybar's `base07` gave 1.9 and 2.5:1, M7). Source: an `I3IpcListener` subscribed to `mode` events, with the initial mode from `swaymsg -t get_binding_state` (spike S10).
@@ -117,7 +117,7 @@ Center span: while a note is visible, it runs from the end of the left section (
 Note line, left to right:
 
 - Icon (16 px), from `image` or `appIcon` through `Quickshell.iconPath()`. Browsers and chat apps often send `image-data` (avatars, site icons). Outside rich mode, that image only fills this icon. An icon that does not load takes no room.
-- App name in `base04`, summary in `base07`, body in `base05`. On a critical, all three are `Theme.onCritical` (`base07` in dark mode, `base00` in light mode, `#f8f8f8` in both: light `base07` gave 3.1:1 on `base08`). The app name is at 90 % and the body at 95 % opacity over `base08`, under the summary at full opacity: 4.7, 5.0 and 5.4:1 (M7, Q15). The progress line and the `+N` counter of a critical use `Theme.onCritical` too.
+- App name in `base04`, summary in `base07`, body in `base05`. On a critical, all three are `Theme.onCritical` (`base00` in both modes; `base07` gives 3.0:1 on the dark-mode `base08`). The app name is at 90 % and the body at 95 % opacity over `base08`, under the summary at full opacity: 6.5, 6.8 and 7.0:1 dark, 6.6, 7.3 and 8.0:1 light (M7, Q15). The progress line and the `+N` counter of a critical use `Theme.onCritical` too.
 - Newlines in the body become ` · `. The body advertises and renders a safe markup subset (`<b>`, `<i>`, `<u>`), and other tags are stripped. `services/Markup.js` does this, pure JS with unit tests: `<br>` counts as a newline, entities stay, a stray `<`, `>` or `&` is escaped, `<img>` goes with its attributes (StyledText would load it). App name and summary are plain text on one line.
 - While others wait, a counter `+N` sits at the right end of the span, `base04` (`Theme.onCritical` on critical).
 
@@ -185,7 +185,7 @@ OSD (full width):
 - **Update** (same synchronous tag): the fill width animates to the new value in 120 ms (`Easing.OutQuad`).
 - **Rapid presses.** A new OSD that finds the strip shown or fading out keeps the same surface: the fill moves to the new value as in an update, and a fading strip fades back in from where it is. The entry runs only when the overlay was idle. An OSD of another app takes the strip the same way, and its fill color changes at once (M3 choice, question Q11).
 - **Leave.** Fade out over 150 ms (linear), back to the bar (or to the open note span). The strip keeps its last label and value while it fades, and the overlay unmaps when the fade ends.
-- The label (the summary, for example `Brightness: 40%`) is centered on the output (M3 choice, Q12). It is drawn twice and split at the fill edge with clipping: `base05` over the empty part, `Theme.onFill` over the filled part: `base00`, and `base07` in light mode (M7, Q10). Both are `#181818`. It stays readable at 0 % and at 100 %, which matters for the muted microphone (value 0). The fill edge snaps to physical pixels, so both copies line up. In light mode that gives 11.7:1 on brightness, 7.5:1 on volume and 6.1:1 on microphone.
+- The label (the summary, for example `Brightness: 40%`) is centered on the output (M3 choice, Q12). It is drawn twice and split at the fill edge with clipping: `base05` over the empty part, `Theme.onFill` over the filled part: `base00` in both modes (M7, Q10; under base16 Default it was `base07` in light mode). It stays readable at 0 % and at 100 %, which matters for the muted microphone (value 0). The fill edge snaps to physical pixels, so both copies line up. That gives 10.9, 8.7 and 9.5:1 on brightness, volume and microphone in dark mode, 7.1, 10.4 and 9.6:1 in light mode.
 
 Critical: the leading-edge line's opacity pulses between 0.4 and 1.0 with a 1600 ms period while shown.
 
@@ -235,7 +235,7 @@ Sway bindings (decision D3), installed at cutover from `packaging/sway-bindings.
 
 ## 10. Theme
 
-- The repository ships the two palettes as `themes/base16-default-dark.css` and `themes/base16-default-light.css` (copies of `docs/reference/waybar/`). `services/Theme.qml` parses their 16 `@define-color baseXX #rrggbb;` lines.
+- The repository ships the two palettes as `themes/modus-vivendi.css` and `themes/modus-operandi.css`: Modus Vivendi and Operandi (protesilaos/modus-themes) in the base16 slot layout, 00 bg-main, 01 bg-dim, 02 bg-inactive, 03 border, 04 fg-dim, 05 to 07 fg-main, 08 red, 09 yellow-warmer, 0A yellow, 0B green, 0C cyan, 0D blue, 0E magenta-cooler, 0F yellow-cooler. Until 2026-11-21 they were base16 Default Dark and Light (still in `docs/reference/waybar/`). `services/Theme.qml` parses their 16 `@define-color baseXX #rrggbb;` lines.
 - Every color in the views comes from the theme service, and no view contains a raw hex value.
 - Startup mode: the output of `darkman get` (through `Process`). darkman may not be up yet at login, so if that fails, the last mode stored in `state.json` (key `themeMode`) applies, then `dark`. Every applied mode is written back to that key.
 - Transitions: a new darkman hook, `~/.local/share/darkman/bar.sh`, calls `quickshell ipc --any-display -p ~/.local/share/bar call theme set "$1"`. darkman is a systemd user service and may lack `WAYLAND_DISPLAY` when it starts at login, and `quickshell ipc` only sees instances on the caller's display without `--any-display`. The `-p` path already selects the live instance only. The hook exits quietly when bar is not running.

@@ -40,7 +40,11 @@ shot() {
 }
 
 # palette <name> [dark|light]: a palette color by name, from themes/.
-palette() { sed -n "s/^@define-color $1 \(#[0-9a-f]*\);/\1/p" "$REPO/themes/base16-default-${2:-dark}.css"; }
+palette() {
+    local file=modus-vivendi
+    [ "${2:-dark}" = light ] && file=modus-operandi
+    sed -n "s/^@define-color $1 \(#[0-9a-f]*\);/\1/p" "$REPO/themes/$file.css"
+}
 
 # check <what> <actual> <expected>: prints the result, fails on a mismatch.
 check() {
@@ -596,7 +600,14 @@ case_N6() {
         check "$app: strip over the bar (focused workspace button covered)" "$(px "$s" color 39 $CTOP)" "$(palette base00)" || f=1
         check "$app: no fill at value 0 (one color over the whole row)" "$(px "$s" run 2 $CTOP)" "0 1920" || f=1
         more "$app: label pixels in base05" "$(px "$s" count "$(palette base05)" 860 73 1060 95)" 150 || f=1
-        check "$app: clock hidden under the strip (no base07)" "$(px "$s" count "$(palette base07)" 860 73 1060 95)" 0 || f=1
+        # Modus has base05 = base07 (fg-main), so the label and the clock text
+        # share one color there; the covered workspace button above then is
+        # the only witness of the strip's opacity.
+        if [ "$(palette base05)" != "$(palette base07)" ]; then
+            check "$app: clock hidden under the strip (no base07)" "$(px "$s" count "$(palette base07)" 860 73 1060 95)" 0 || f=1
+        else
+            echo "  info  $app: clock-hidden check skipped (base05 = base07 in this palette)"
+        fi
         wait_unmapped || true
         c1=$(osd_counts)
         counts_check "$app" "$c0" "$c1" 1 1 0 || f=1
@@ -1225,7 +1236,7 @@ fj, repo, probes = sys.argv[1], sys.argv[2], sys.argv[3:]
 raw = os.environ.get("THEME_RAW") == "1"
 pal = {}
 for mode in ("dark", "light"):
-    css = open(f"{repo}/themes/base16-default-{mode}.css").read()
+    css = open(f"{repo}/themes/" + {"dark": "modus-vivendi", "light": "modus-operandi"}[mode] + ".css").read()
     pal[mode] = dict(re.findall(r"@define-color (base0[0-9A-F]) (#[0-9a-f]{6});", css))
 d = json.load(open(fj))
 for s in d["shots"]:
@@ -1251,7 +1262,7 @@ import os, re, sys
 repo, role, n = sys.argv[1], sys.argv[2], len(sys.argv) - 3
 pal = {}
 for mode in ("dark", "light"):
-    css = open(f"{repo}/themes/base16-default-{mode}.css").read()
+    css = open(f"{repo}/themes/" + {"dark": "modus-vivendi", "light": "modus-operandi"}[mode] + ".css").read()
     pal[mode] = dict(re.findall(r"@define-color (base0[0-9A-F]) (#[0-9a-f]{6});", css))[role]
 rows = [l.split() for l in os.environ["FADE_ROWS"].splitlines() if l.strip()]
 out, bad = [], []
@@ -1313,16 +1324,20 @@ case_TH() {
     check "OSD still shown, opaque (visible, new maps, active, opacity)" "$(state "($H1['visible'], $H1['maps'] - $m0, $H1['osd']['active'], $H1['osd']['opacity'])")" "(True, 0, True, 1)" || f=1
     counts_check "theme switch during the OSD" "$c0" "$c1" 0 0 0 || f=1
     s=$(shot TH osd-light)
-    check "OSD fill (base0D in both palettes)" "$(px "$s" run 2 $TOP)" "0 1152" || f=1
+    check "OSD fill (one run up to the value)" "$(px "$s" run 2 $TOP)" "0 1152" || f=1
+    check "OSD fill in light base0D" "$(px "$s" color 2 $TOP)" "$(palette base0D light)" || f=1
     check "OSD empty part in light base00" "$(px "$s" color 1900 $TOP)" "$(palette base00 light)" || f=1
-    more "OSD label over the fill in light base07 (Theme.onFill, Q10)" "$(px "$s" count "$(palette base07 light)" 900 1177 1020 1199)" 50 || f=1
-    check "no light base00 in the label over the fill" "$(px "$s" count "$(palette base00 light)" 900 1177 1020 1199)" 0 || f=1
+    more "OSD label over the fill in light base00 (Theme.onFill, Q10)" "$(px "$s" count "$(palette base00 light)" 900 1177 1020 1199)" 50 || f=1
+    check "no light base07 in the label over the fill" "$(px "$s" count "$(palette base07 light)" 900 1177 1020 1199)" 0 || f=1
     echo "  frames (requested -> frame time, ms): $(frame_times); $FD/sheet.png"
-    # Per frame: the fill (base0D, the same in both palettes) and the empty part.
+    # Per frame: the fill (base0D, which differs between the Modus palettes)
+    # and the empty part. Both crossfade.
     rows=$(THEME_RAW=1 theme_frames 2 $CTOP base0D 1900 $CTOP base00)
     echo "  per frame (ms, frame ms, fill, empty part):"
     sed 's/^/          /' <<< "$rows"
-    check "the fill stays base0D in every frame" "$(awk '{print $3}' <<< "$rows" | sort -u)" "$(palette base0D)" || f=1
+    c0=$(awk '{print $1, $2, $3}' <<< "$rows" | fade_check base0D 1)
+    echo "  info  $c0"
+    check "the fill crossfades to light (Q26)" "${c0%% *}" ok || f=1
     c0=$(awk '{print $1, $2, $4}' <<< "$rows" | fade_check base00 1)
     echo "  info  $c0"
     check "the empty part crossfades to light (Q26)" "${c0%% *}" ok || f=1

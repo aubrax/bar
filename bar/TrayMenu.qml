@@ -144,8 +144,8 @@ PopupWindow {
                         visible: !row.separator
                         x: 8 + row.marks + row.icons
                         text: row.separator ? "" : row.modelData.text
-                        // Disabled: base04, readable in both modes (9.0:1 dark,
-                        // 6.7:1 light; base03 gave 2.6 and 1.9:1).
+                        // Disabled: base04, readable in both modes (7.3:1 dark,
+                        // 7.0:1 light; base03 gives 3.6 and 2.7:1).
                         color: !row.usable ? Theme.base04 : row.lit ? Theme.base07 : Theme.base05
                     }
 

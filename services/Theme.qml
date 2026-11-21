@@ -23,8 +23,8 @@ Singleton {
     // The rich card above the note span (SPEC section 4, decision D1).
     readonly property int cardHeight: 72
     // A critical's app name and body: Theme.onCritical at these opacities
-    // over base08, under the summary at full opacity (Q15, M7): 4.7, 5.0
-    // and 5.4:1.
+    // over base08, under the summary at full opacity (Q15, M7): 6.5, 6.8
+    // and 7.0:1 dark, 6.6, 7.3 and 8.0:1 light.
     readonly property real criticalAppOpacity: 0.9
     readonly property real criticalBodyOpacity: 0.95
 
@@ -71,20 +71,24 @@ Singleton {
     property color base0F: palette.base0F
     Behavior on base0F { enabled: root.started; ColorAnimation { duration: Motion.themeFade; easing.type: Motion.themeFadeEasing } }
 
-    // Text over an OSD fill (Q10): base00 in dark mode, base07 in light
-    // mode, where base00 has 1.4:1 on the brightness fill. Both are
-    // #181818. Its own property, so that it fades with the others instead
-    // of jumping when the mode changes.
-    property color onFill: mode === "light" ? palette.base07 : palette.base00
+    // Text over an OSD fill (Q10): base00 in both modes. Modus accents are
+    // built as text on bg-main, so bg-main reads on them: on base0D, base0A
+    // and base0E 8.7, 10.9 and 9.5:1 dark (#000000), 10.4, 7.1 and 9.6:1
+    // light (#ffffff; base07 gives 2.0:1 on the light blue fill). The
+    // base16 Default palettes needed base07 in light mode. Its own
+    // property, so that it fades with the others instead of jumping when
+    // the mode changes.
+    property color onFill: palette.base00
     Behavior on onFill { enabled: root.started; ColorAnimation { duration: Motion.themeFade; easing.type: Motion.themeFadeEasing } }
 
-    // Text and lines on a critical's base08 (M7): base07 in dark mode,
-    // base00 in light mode, #f8f8f8 in both, 5.4:1. Light base07 (#181818)
-    // gave 3.1:1.
-    property color onCritical: mode === "light" ? palette.base00 : palette.base07
+    // Text and lines on a critical's base08 (M7): base00 in both modes, for
+    // the same reason as onFill: 7.0:1 dark (#000000 on #ff5f59), 8.0:1
+    // light (#ffffff on #a60000). base07 gives 3.0:1 on the dark-mode red.
+    property color onCritical: palette.base00
     Behavior on onCritical { enabled: root.started; ColorAnimation { duration: Motion.themeFade; easing.type: Motion.themeFadeEasing } }
 
-    // Reads the 16 `@define-color baseXX #rrggbb;` lines of a base16 CSS file.
+    // Reads the 16 `@define-color baseXX #rrggbb;` lines of a palette file
+    // (themes/: Modus Vivendi and Operandi in the base16 slot layout).
     function parse(css: string): var {
         const out = {};
         const re = /@define-color\s+(base0[0-9A-F])\s+(#[0-9a-fA-F]{6})\s*;/g;
@@ -108,13 +112,13 @@ Singleton {
 
     FileView {
         id: darkFile
-        path: Quickshell.shellPath("themes/base16-default-dark.css")
+        path: Quickshell.shellPath("themes/modus-vivendi.css")
         blockLoading: true
     }
 
     FileView {
         id: lightFile
-        path: Quickshell.shellPath("themes/base16-default-light.css")
+        path: Quickshell.shellPath("themes/modus-operandi.css")
         blockLoading: true
     }
 

@@ -1,0 +1,24 @@
+/*
+ * Modus Vivendi
+ * Modus themes by Protesilaos Stavrou, https://github.com/protesilaos/modus-themes
+ * Upstream colors in base16 slots: 00 bg-main, 01 bg-dim, 02 bg-inactive,
+ * 03 border, 04 fg-dim, 05-07 fg-main, 08 red, 09 yellow-warmer, 0A yellow,
+ * 0B green, 0C cyan, 0D blue, 0E magenta-cooler, 0F yellow-cooler.
+ */
+
+@define-color base00 #000000;
+@define-color base01 #1e1e1e;
+@define-color base02 #303030;
+@define-color base03 #646464;
+@define-color base04 #989898;
+@define-color base05 #ffffff;
+@define-color base06 #ffffff;
+@define-color base07 #ffffff;
+@define-color base08 #ff5f59;
+@define-color base09 #fec43f;
+@define-color base0A #d0bc00;
+@define-color base0B #44bc44;
+@define-color base0C #00d3d0;
+@define-color base0D #2fafff;
+@define-color base0E #b6a0ff;
+@define-color base0F #dfaf7a;
