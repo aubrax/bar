@@ -108,3 +108,4 @@ Spec: `docs/SPEC.md` · Plan and milestones: `docs/PLAN.md` · Configs being rep
 - The live session exports `QT_QPA_PLATFORMTHEME=qt6ct` (icon theme `Adwaita`, a dangling `~/.local/share/icons/Adwaita` link), the nested session nothing. `bar.service` sets `QS_ICON_THEME=AdwaitaLegacy`, the theme waybar used through GTK. Test named tray icons with `FAKE_SNI_ICON=<name> tests/fake-sni.py`: by default it sends a pixmap only.
 - Flatpak apps (Teams for Linux) register their tray item through `xdg-dbus-proxy`: the bus name and PID belong to the proxy. `flatpak ps` maps the PID back to the app.
 - sway starts `swaybar_command` at config load only, not after the bar dies or on a hotplug. `90-bar.conf` keeps waybar's block commented out so that a `swaymsg reload` does not bring waybar back.
+- A `FileView` that has loaded once returns the previous file's text from `text()` after its `path` changes. Read a path that changes through a fresh object (`Theme.readFile`).

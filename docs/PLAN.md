@@ -120,9 +120,11 @@ bar/
     OsdView.qml
     NoteView.qml
     RichView.qml
-  themes/
-    modus-vivendi.css     base16 Default Dark until 2026-11-21
-    modus-operandi.css    base16 Default Light until 2026-11-21
+  themes/                 color sets: <set>-dark.css and <set>-light.css (v1.5)
+    modus-dark.css        Modus Vivendi (modus-vivendi.css from 2026-11-21 to v1.5)
+    modus-light.css       Modus Operandi
+    base16-dark.css       base16 Default Dark (the only palettes until 2026-11-21)
+    base16-light.css      base16 Default Light
   helpers/
     activation-token.py   xdg-activation token and ActivationToken signal before an action (after M8)
   tests/
@@ -759,6 +761,13 @@ Found on the live desktop on 2026-11-18 (logs in `.test/logs/m8/`, shots in `.te
 - **Clicked notifications raised nothing.** The owner noticed that a clicked Claude Code notification (kitty's OSC 99) no longer marked kitty's workspace urgent. bar emitted `ActionInvoked(id, "default")` correctly. kitty then focuses its window with the server's `ActivationToken` if it got one, else with a token it requests itself, with its last input serial and its own surface. wlroots refuses that one (the surface has no keyboard focus), so `activate` does nothing. mako sends the signal, and Quickshell does not. Reproduced in a nested session with kitty on workspace 5 and the focus on 2: without a token nothing happens, with a token from `helpers/activation-token.py` (no seat, serial or surface) emitted before the action, workspace 5 turns urgent (`.test/logs/activation/`). kitty subscribes to `ActivationToken` without a sender filter, so the helper's own connection works for it, and the token stays valid after the helper exits. In the nested session, kitty focuses only with a held keyboard (`wtype -s 3600000`): without keyboard focus ever, it never tries. Matrix CL checks the order on the bus and the fallback with a failing helper. The helper took 60 to 104 ms.
 - **Crashes and a hang at lid close and resume.** The live bar segfaulted five times on 2026-11-18 (12:17, 12:33, 13:04, 13:19, 15:43, the second and the last seconds after a resume) and systemd restarted it each time. After a screen-off at 17:05 it hung instead: 99 % CPU, no bar (workspace height 1200), no IPC answer, so no restart until the owner noticed (restarted by hand at 18:55, with the owner's go-ahead). Every core dump stops in Quickshell's `I3Workspace::updateFromObject`, reading the name of an `I3Monitor` that is gone (`QBindable<QString>::value` on `I3Monitor::bName`). The hung process sat in a property lookup on such an object while `Variants` built the bar for the returning eDP-1, from `Sway.workspacesOn()`. Reproduced in the nested session: `swaymsg output HEADLESS-1 disable`, then `enable`, crashes Quickshell at the first cycle. A minimal shell with only an `I3IpcListener` survived three cycles, one that reads `I3.workspaces` crashed. `Sway.qml` now reads `swaymsg -t get_workspaces` on workspace and output events and activates through `swaymsg`, with no `I3` singleton left. Five cycles then passed, and matrix case LID checks three. Not related to `QT_QPA_PLATFORMTHEME` (the GTK3 theme crashes in upstream issues): the nested session sets none.
 - **mako at removal.** `sudo dnf remove mako` also stopped the running mako, so nobody owned `org.freedesktop.Notifications` until bar started, about a minute later.
+
+### Color set findings (v1.5)
+
+Found on branch `color-sets` on 2026-11-21, in the nested session.
+
+- **Stale `FileView` text.** The first version validated a set through two reused probe `FileView`s whose `path` it changed (with `preload: false`, `blockLoading: true`). After the first load, `text()` kept returning the previous file's text: `setColorSet nope` returned true and `setColorSet modus` left the base16 colors (`.test/shots/cs-*.png`). Each file is now read through a `FileView` created for the read and destroyed after it (`Theme.readFile`), which takes the same first-load path as `darkFile` at startup. Then `base16`, `nope`, `base16`, `modus` gave true, false, true, true with the right colors.
+- **Checked by hand, not in the matrix:** a set whose dark file lacks `onFill` is refused with a warning (a matrix case would have to write test files into the repository's `themes/`); and the startup path, by a hot reload with `.test/state/theme-set` set: `base16` starts in base16 with no fade, `gruvbox` (no files) logs a warning and stays `modus`, no file gives `modus`.
 
 ### Open questions for the owner
 
