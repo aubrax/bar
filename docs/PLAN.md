@@ -121,8 +121,8 @@ bar/
     NoteView.qml
     RichView.qml
   themes/
-    base16-default-dark.css
-    base16-default-light.css
+    modus-vivendi.css     base16 Default Dark until 2026-11-21
+    modus-operandi.css    base16 Default Light until 2026-11-21
   helpers/
     activation-token.py   xdg-activation token and ActivationToken signal before an action (after M8)
   tests/
