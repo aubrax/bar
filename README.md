@@ -6,7 +6,7 @@ A status bar and notification daemon for [sway](https://swaywm.org), written as 
 - **Notifications** (`org.freedesktop.Notifications`, spec 1.2): a note grows out of the clock and fills the center of the bar. Waiting notes roll in one after another, long lines scroll, and criticals turn the span red until clicked. Actions, Do Not Disturb, a history of 20 with restore, and fullscreen-aware placement are built in. When you click a notification, bar sends an activation token, so a terminal like kitty marks its window urgent. Screenshot notifications show the picture in a card above the bar, and a right click discards the file.
 - **OSDs** for volume, brightness and the microphone take the full width of the bar for a moment (the `x-canonical-private-synchronous` hint with an `int:value:` hint).
 - **Tray**: bar is the `org.kde.StatusNotifierWatcher` and the host.
-- **Themes**: Modus Vivendi (dark) and Operandi (light) in base16 slots, switched live by [darkman](https://gitlab.com/WhyNotHugo/darkman) with a 300 ms crossfade. The bar never unmaps, so windows don't re-tile.
+- **Themes**: color sets of a dark and a light palette in base16 slots, `themes/<set>-{dark,light}.css`: Modus Vivendi and Operandi (the default), and base16 Default. darkman switches the mode, `theme setColorSet` the set, both live with a 300 ms crossfade. The bar never unmaps, so windows don't re-tile.
 
 It's built for one laptop (1920x1200 at scale 2, Fedora), so expect to adjust things. `docs/SPEC.md` describes every behavior.
 
@@ -32,7 +32,10 @@ It's built for one laptop (1920x1200 at scale 2, Fedora), so expect to adjust th
 ```sh
 quickshell ipc -p ~/.local/share/bar call notify dismiss       # also: dismissAll, restore, toggleDnd, setDnd, invoke, status
 quickshell ipc -p ~/.local/share/bar call theme set light      # or dark
+quickshell ipc -p ~/.local/share/bar call theme setColorSet base16   # or modus; false if themes/ lacks it
 ```
+
+At startup the color set comes from `~/.local/state/theme-set` (one word), else `modus`. A new set is two files, `themes/<name>-dark.css` and `themes/<name>-light.css`, each with the 16 `@define-color baseXX #rrggbb;` lines plus `@define-color onFill @baseXX;` and `@define-color onCritical @baseXX;` (the slot for text on the OSD fills and on the critical red).
 
 ## Development
 

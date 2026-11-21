@@ -22,3 +22,12 @@
 @define-color base0D #0031a9;
 @define-color base0E #531ab6;
 @define-color base0F #7a4f2f;
+
+/*
+ * Text on the accents: bg-main, as in modus-dark.css. OSD fills 7.1, 10.4
+ * and 9.6:1, critical 8.0:1; base07 would give 2.0:1 on the blue fill.
+ * Theme.onFill: text over an OSD fill. Theme.onCritical: text and lines
+ * on a critical's base08 and on an urgent workspace.
+ */
+@define-color onFill @base00;
+@define-color onCritical @base00;

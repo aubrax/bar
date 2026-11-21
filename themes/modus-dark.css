@@ -22,3 +22,13 @@
 @define-color base0D #2fafff;
 @define-color base0E #b6a0ff;
 @define-color base0F #dfaf7a;
+
+/*
+ * Text on the accents: bg-main, since Modus builds every accent as text on
+ * bg-main. OSD fills 10.9, 8.7 and 9.5:1 (base0A, base0D, base0E), critical
+ * 7.0:1 on base08; base07 would give 3.0:1 there.
+ * Theme.onFill: text over an OSD fill. Theme.onCritical: text and lines
+ * on a critical's base08 and on an urgent workspace.
+ */
+@define-color onFill @base00;
+@define-color onCritical @base00;

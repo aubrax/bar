@@ -39,11 +39,14 @@ shot() {
     echo "$T/shots/$1/$2.png"
 }
 
-# palette <name> [dark|light]: a palette color by name, from themes/.
+# palette <name> [dark|light] [set]: a palette color by name, from
+# themes/<set>-<mode>.css (set modus by default). onFill and onCritical
+# resolve to the slot they name.
 palette() {
-    local file=modus-vivendi
-    [ "${2:-dark}" = light ] && file=modus-operandi
-    sed -n "s/^@define-color $1 \(#[0-9a-f]*\);/\1/p" "$REPO/themes/$file.css"
+    local file="$REPO/themes/${3:-modus}-${2:-dark}.css" name=$1 ref
+    ref=$(sed -n "s/^@define-color $name @\(base0[0-9A-F]\);/\1/p" "$file")
+    [ -n "$ref" ] && name=$ref
+    sed -n "s/^@define-color $name \(#[0-9a-f]*\);/\1/p" "$file"
 }
 
 # check <what> <actual> <expected>: prints the result, fails on a mismatch.
@@ -91,6 +94,10 @@ tray_x() { echo $((1920 - 7 - 8 - (${2} - 1 - ${1}) * 30)); }
 prepare() {
     [ -e "$T/scene-ready" ] || scene setup
     ipc theme set dark
+    # A failed CS leaves no other color set behind, in the session or in
+    # the startup file.
+    rm -f "$T/state/theme-set"
+    ipc theme setColorSet modus > /dev/null
     scene focus-main
     scene mode default
     n swaymsg -q workspace 2
@@ -1227,7 +1234,9 @@ case_HP() {
 # theme_frames <dir> <x> <y> <name> <x> <y> <name>...: for each shot of
 # the last frame series, which palette each probe matches ("dark", "light"
 # or the color itself; THEME_RAW=1 prints the color always). Prints one
-# line per shot.
+# line per shot. THEME_DARK and THEME_LIGHT name other palette files for
+# the two ends (default modus-dark and modus-light), here and in
+# fade_check: CS fades from modus-dark to base16-dark.
 theme_frames() {
     python3 - "$FJ" "$REPO" "$@" <<'PY'
 import json, re, subprocess, sys
@@ -1236,7 +1245,7 @@ fj, repo, probes = sys.argv[1], sys.argv[2], sys.argv[3:]
 raw = os.environ.get("THEME_RAW") == "1"
 pal = {}
 for mode in ("dark", "light"):
-    css = open(f"{repo}/themes/" + {"dark": "modus-vivendi", "light": "modus-operandi"}[mode] + ".css").read()
+    css = open(f"{repo}/themes/" + os.environ.get("THEME_" + mode.upper(), f"modus-{mode}") + ".css").read()
     pal[mode] = dict(re.findall(r"@define-color (base0[0-9A-F]) (#[0-9a-f]{6});", css))
 d = json.load(open(fj))
 for s in d["shots"]:
@@ -1262,7 +1271,7 @@ import os, re, sys
 repo, role, n = sys.argv[1], sys.argv[2], len(sys.argv) - 3
 pal = {}
 for mode in ("dark", "light"):
-    css = open(f"{repo}/themes/" + {"dark": "modus-vivendi", "light": "modus-operandi"}[mode] + ".css").read()
+    css = open(f"{repo}/themes/" + os.environ.get("THEME_" + mode.upper(), f"modus-{mode}") + ".css").read()
     pal[mode] = dict(re.findall(r"@define-color (base0[0-9A-F]) (#[0-9a-f]{6});", css))[role]
 rows = [l.split() for l in os.environ["FADE_ROWS"].splitlines() if l.strip()]
 out, bad = [], []
@@ -1379,6 +1388,76 @@ case_TH() {
     check "back in dark: note span base01" "$(px "$s" color 960 1179)" "$(palette base01)" || f=1
     bar_kept "after theme set dark" "$life" "$h" || f=1
     log_clean "three theme switches" "$mark" || f=1
+    reset_notifs
+    return $f
+}
+
+# CS: color sets (section 10). `theme setColorSet base16` crossfades to the
+# base16 palettes, in both modes and with base16's own onFill and
+# onCritical (themes/base16-*.css). A missing set and an invalid name are
+# refused and change nothing. The bar is kept throughout.
+case_CS() {
+    local f=0 life h mark s rows c0 sched
+    prepare
+    reset_notifs
+    urgent_again
+    life=$(bar_life)
+    h=$(ws_height)
+    mark=$(log_mark)
+    sched=()
+    for c0 in $(seq 0 33 726); do sched+=("$c0 shot"); done
+
+    check "color set at the start (no theme-set file)" "$(ipc theme colorSet)" modus || f=1
+    frames CS/base16 "10 run quickshell ipc -p $REPO call theme setColorSet base16" "${sched[@]}"
+    check "color set after setColorSet base16" "$(ipc theme colorSet)" base16 || f=1
+    echo "  frames (requested -> frame time, ms): $(frame_times); $FD/sheet.png"
+    rows=$(THEME_RAW=1 THEME_LIGHT=base16-dark theme_frames 13 $CTOP base00 39 $CTOP base07)
+    echo "  per frame (ms, frame ms, workspace 1, focused workspace 2):"
+    sed 's/^/          /' <<< "$rows"
+    c0=$(awk '{print $1, $2, $3}' <<< "$rows" | THEME_LIGHT=base16-dark fade_check base00 1)
+    echo "  info  $c0"
+    check "the bar crossfades from modus to base16 (Q26)" "${c0%% *}" ok || f=1
+    s=$(shot CS base16-dark)
+    check "workspace 1 in base16 dark base00" "$(px "$s" color 13 $TOP)" "$(palette base00 dark base16)" || f=1
+    check "focused workspace 2 in base16 dark base07" "$(px "$s" color 39 $TOP)" "$(palette base07 dark base16)" || f=1
+    check "urgent workspace 3 in base16 dark base08" "$(px "$s" color 65 $TOP)" "$(palette base08 dark base16)" || f=1
+    more "urgent label in base16 dark onCritical (base07)" "$(px "$s" count "$(palette onCritical dark base16)" 52 1177 78 1199)" 10 || f=1
+
+    ipc theme set light
+    sleep 0.6 # past the 300 ms crossfade
+    s=$(shot CS base16-light)
+    check "workspace 1 in base16 light base00" "$(px "$s" color 13 $TOP)" "$(palette base00 light base16)" || f=1
+    check "focused workspace 2 in base16 light base07" "$(px "$s" color 39 $TOP)" "$(palette base07 light base16)" || f=1
+    more "urgent label in base16 light onCritical (base00)" "$(px "$s" count "$(palette onCritical light base16)" 52 1177 78 1199)" 10 || f=1
+    osd_on 60 15000 > /dev/null
+    sleep 0.6
+    s=$(shot CS base16-light-osd)
+    check "OSD fill in base16 light base0D" "$(px "$s" color 2 $TOP)" "$(palette base0D light base16)" || f=1
+    more "OSD label over the fill in base16 light onFill (base07, Q10)" "$(px "$s" count "$(palette onFill light base16)" 900 1177 1020 1199)" 50 || f=1
+    check "no base16 light base00 in the label over the fill" "$(px "$s" count "$(palette base00 light base16)" 900 1177 1020 1199)" 0 || f=1
+    ipc notify dismiss
+    wait_unmapped || true
+    log_clean "switches to base16" "$mark" || f=1
+
+    mark=$(log_mark)
+    check "a missing set is refused" "$(ipc theme setColorSet nope)" false || f=1
+    check "an invalid name is refused" "$(ipc theme setColorSet ../themes/base16)" false || f=1
+    check "color set kept" "$(ipc theme colorSet)" base16 || f=1
+    sleep 0.6
+    s=$(shot CS refused)
+    check "workspace 1 still in base16 light base00" "$(px "$s" color 13 $TOP)" "$(palette base00 light base16)" || f=1
+    check "the two refusals logged, nothing else" "$(tail -n "+$((mark + 1))" "$T/logs/quickshell.log" | grep -E 'WARN|ERROR|CRIT|FATAL' | grep -cE 'color set nope skipped|invalid color set name')/$(tail -n "+$((mark + 1))" "$T/logs/quickshell.log" | grep -cE 'WARN|ERROR|CRIT|FATAL')" 2/2 || f=1
+
+    mark=$(log_mark)
+    check "back to modus" "$(ipc theme setColorSet modus)" true || f=1
+    ipc theme set dark
+    sleep 0.6
+    s=$(shot CS modus-dark)
+    check "workspace 1 in modus dark base00" "$(px "$s" color 13 $TOP)" "$(palette base00)" || f=1
+    check "focused workspace 2 in modus dark base07" "$(px "$s" color 39 $TOP)" "$(palette base07)" || f=1
+    more "urgent label in modus dark onCritical (base00)" "$(px "$s" count "$(palette onCritical)" 52 1177 78 1199)" 10 || f=1
+    bar_kept "after the color set switches" "$life" "$h" || f=1
+    log_clean "back to modus" "$mark" || f=1
     reset_notifs
     return $f
 }
