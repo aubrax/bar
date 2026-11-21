@@ -40,11 +40,7 @@ shot() {
 }
 
 # palette <name> [dark|light]: a palette color by name, from themes/.
-palette() {
-    local file=modus-vivendi
-    [ "${2:-dark}" = light ] && file=modus-operandi
-    sed -n "s/^@define-color $1 \(#[0-9a-f]*\);/\1/p" "$REPO/themes/$file.css"
-}
+palette() { sed -n "s/^@define-color $1 \(#[0-9a-f]*\);/\1/p" "$REPO/themes/modus-${2:-dark}.css"; }
 
 # check <what> <actual> <expected>: prints the result, fails on a mismatch.
 check() {
@@ -1236,7 +1232,7 @@ fj, repo, probes = sys.argv[1], sys.argv[2], sys.argv[3:]
 raw = os.environ.get("THEME_RAW") == "1"
 pal = {}
 for mode in ("dark", "light"):
-    css = open(f"{repo}/themes/" + {"dark": "modus-vivendi", "light": "modus-operandi"}[mode] + ".css").read()
+    css = open(f"{repo}/themes/modus-{mode}.css").read()
     pal[mode] = dict(re.findall(r"@define-color (base0[0-9A-F]) (#[0-9a-f]{6});", css))
 d = json.load(open(fj))
 for s in d["shots"]:
@@ -1262,7 +1258,7 @@ import os, re, sys
 repo, role, n = sys.argv[1], sys.argv[2], len(sys.argv) - 3
 pal = {}
 for mode in ("dark", "light"):
-    css = open(f"{repo}/themes/" + {"dark": "modus-vivendi", "light": "modus-operandi"}[mode] + ".css").read()
+    css = open(f"{repo}/themes/modus-{mode}.css").read()
     pal[mode] = dict(re.findall(r"@define-color (base0[0-9A-F]) (#[0-9a-f]{6});", css))[role]
 rows = [l.split() for l in os.environ["FADE_ROWS"].splitlines() if l.strip()]
 out, bad = [], []
