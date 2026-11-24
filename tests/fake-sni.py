@@ -11,6 +11,11 @@ and menu-click tests use this item instead.
 FAKE_SNI_STATUS sets the first status (Active by default), FAKE_SNI_PIDFILE
 a file to write the process id to. SIGUSR1 sets
 the status to NeedsAttention, SIGUSR2 to Active, SIGHUP to Passive.
+SIGALRM flips the label of item 2 ("Sync demo data" and "Synced demo data")
+and the checkmark of item 5, and announces the change with
+ItemsPropertiesUpdated alone, as libdbusmenu does for a GTK label change (no
+LayoutUpdated, the layout revision stays). Both labels are shorter than the
+widest row, so the menu keeps its size.
 All texts are fictional.
 """
 import asyncio
@@ -231,6 +236,17 @@ class Menu(ServiceInterface):
     def LayoutUpdated(self) -> "ui":
         return [1, 0]
 
+    @signal()
+    def ItemsPropertiesUpdated(self) -> "a(ia{sv})a(ias)":
+        return [[[item, MENU[item]] for item in (2, 5)], []]
+
+    def flip(self):
+        synced = MENU[2]["label"].value == "Synced demo data"
+        MENU[2]["label"] = Variant("s", "Sync demo data" if synced else "Synced demo data")
+        MENU[5]["toggle-state"] = Variant("i", 1 - MENU[5]["toggle-state"].value)
+        log("flip", repr(MENU[2]["label"].value), MENU[5]["toggle-state"].value)
+        self.ItemsPropertiesUpdated()
+
 
 async def main():
     if os.environ.get("FAKE_SNI_PIDFILE"):
@@ -239,7 +255,8 @@ async def main():
     bus = await MessageBus().connect()
     item = Item()
     bus.export("/StatusNotifierItem", item)
-    bus.export("/MenuBar", Menu())
+    menu = Menu()
+    bus.export("/MenuBar", menu)
     name = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
     await bus.request_name(name)
 
@@ -252,6 +269,7 @@ async def main():
     loop.add_signal_handler(signals.SIGUSR1, item.set_status, "NeedsAttention")
     loop.add_signal_handler(signals.SIGUSR2, item.set_status, "Active")
     loop.add_signal_handler(signals.SIGHUP, item.set_status, "Passive")
+    loop.add_signal_handler(signals.SIGALRM, menu.flip)
     await bus.wait_for_disconnect()
 
 

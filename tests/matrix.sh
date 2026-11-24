@@ -274,6 +274,21 @@ case_B5() {
     click "$x" $MID button3; sleep 0.6
     click 600 $MID; sleep 0.6
     check "a press on the bar outside the tray closes it" "$(state "d['tray'][$index]['menuOpen']")" False || f=1
+
+    # Quickshell ignores ItemsPropertiesUpdated. TrayMenu fetches the layout
+    # again on every open, so a changed label and checkmark show then.
+    echo "  a label and a checkmark changed through ItemsPropertiesUpdated alone"
+    kill -ALRM "$pid"; sleep 0.3
+    mark=$(wc -l < "$log")
+    click "$x" $MID button3; sleep 0.8
+    a=$(shot B5 relabeled)
+    check "the open fetches the layout again" "$(tail -n +$((mark + 1)) "$log" | grep -c "\[$pid\] GetLayout ")" 1 || f=1
+    # Row 2 ("Sync demo data", 28 to 52 px below the top) and the mark
+    # column of row 5 ("Show demo badge", 85 to 109 px).
+    more "row 2 shows the new label" "$(px "$menu" diff "$a" "$x0" "$(python3 -c "print(int($y0 + 28))")" "$x1" "$(python3 -c "print(int($y0 + 52))")")" 1 || f=1
+    more "row 5 lost its checkmark" "$(px "$menu" diff "$a" "$x0" "$(python3 -c "print(int($y0 + 85))")" "$(python3 -c "print(int($x0 + 24))")" "$(python3 -c "print(int($y0 + 109))")")" 1 || f=1
+    click "$x" $MID button3; sleep 0.6
+    kill -ALRM "$pid"
     scene hover 960 600
     return $f
 }
