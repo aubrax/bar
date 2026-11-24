@@ -69,6 +69,16 @@ PopupWindow {
         menu: root.handle
     }
 
+    // Quickshell ignores ItemsPropertiesUpdated, which is how libdbusmenu
+    // announces a changed label or checkmark. Entries change only on
+    // LayoutUpdated or when the menu gains a reference. `opener` keeps one
+    // from creation, so this second reference, held while the menu shows,
+    // makes every open fetch the layout again and update the entries in
+    // place.
+    QsMenuOpener {
+        menu: root.visible ? root.handle : null
+    }
+
     Rectangle {
         id: frame
         width: list.width + 2

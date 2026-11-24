@@ -289,7 +289,7 @@ Bar:
 | B2 | a test client with `urgent enable` on a hidden workspace | that workspace button turns `base08` |
 | B3 | `swaymsg mode resize`, then a mode with a name as long as the `present:` cheat sheet | italic label on `base04`, long name shown in full |
 | B4 | click on the clock, hover on the clock | seconds shown and ticking, calendar popup with today highlighted |
-| B5 | `tests/fake-sni.py` registers an item, sets `NeedsAttention`, then exposes a menu with a submenu | icon appears, blinks, right click opens the menu, a click on an entry and one in the submenu reach the fake item, a second right click and a press on the bar close the menu |
+| B5 | `tests/fake-sni.py` registers an item, sets `NeedsAttention`, then exposes a menu with a submenu | icon appears, blinks, right click opens the menu, a click on an entry and one in the submenu reach the fake item, a second right click and a press on the bar close the menu, and a label and a checkmark changed through `ItemsPropertiesUpdated` alone show at the next open |
 | B6 | `SNI_WAIT_TIMEOUT=10 /usr/libexec/sway-systemd/wait-sni-ready` | logs `Successfully waited for org.kde.StatusNotifierHost` (the script exits 0 on failure too) |
 | B7 | a fullscreen test client, then a volume OSD, a screenshot note and a plain note | bar covered, OSD and screenshot drawn above the client, plain note held |
 
