@@ -109,3 +109,4 @@ Spec: `docs/SPEC.md` · Plan and milestones: `docs/PLAN.md` · Configs being rep
 - Flatpak apps (Teams for Linux) register their tray item through `xdg-dbus-proxy`: the bus name and PID belong to the proxy. `flatpak ps` maps the PID back to the app.
 - sway starts `swaybar_command` at config load only, not after the bar dies or on a hotplug. `90-bar.conf` keeps waybar's block commented out so that a `swaymsg reload` does not bring waybar back.
 - A `FileView` that has loaded once returns the previous file's text from `text()` after its `path` changes. Read a path that changes through a fresh object (`Theme.readFile`).
+- Quickshell ignores dbusmenu's `ItemsPropertiesUpdated` (changed labels and checkmarks). A menu refreshes only on `LayoutUpdated` or when it gains a reference, so `TrayMenu` holds a second `QsMenuOpener` while it is visible. A mapped menu that changes size keeps its old frame until the next open.
