@@ -168,6 +168,17 @@ case_B3() {
     width=$(python3 -c 'import sys; print(len(sys.argv[1]) * 8 + 14)' "$name")
     s=$(shot B3 present)
     check "long mode label box ($(printf %s "$name" | wc -m) characters, 8 px each + 14)" "$(px "$s" run 150 $TOP)" "142 $((142 + width))" || f=1
+    # "titlebar: @base08:r @base0B:g @base0D:b x reset": 10 + 1 + 1 + 1 + 8
+    # plain characters and 3 chips of one character + 8 px, so the chips
+    # start at 142 + 7 + 80 = 229, 253 and 277.
+    scene chips; sleep 0.3
+    s=$(shot B3 chips)
+    check "chip mode box (23 characters, 8 px each + 3 x 8 + 14)" "$(px "$s" run 150 $TOP)" "142 364" || f=1
+    check "chip r on base08" "$(px "$s" color 230 $MID)" "$(palette base08)" || f=1
+    check "chip g on base0B" "$(px "$s" color 254 $MID)" "$(palette base0B)" || f=1
+    check "chip b on base0D" "$(px "$s" color 278 $MID)" "$(palette base0D)" || f=1
+    check "first chip spans 16 px along its top row" "$(px "$s" run 230 1180)" "229 245" || f=1
+    check "chips inset 3 px (box color above them)" "$(px "$s" color 230 1177)" "$(palette base04)" || f=1
     scene mode default; sleep 0.3
     s=$(shot B3 default)
     check "mode label hidden in default" "$(px "$s" color 150 $TOP)" "$(palette base00)" || f=1
