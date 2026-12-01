@@ -15,6 +15,8 @@ import qs.services
 Row {
     id: root
 
+    // The output of this bar: applet windows open there (Sway.focusOutput).
+    property string output: ""
     readonly property int count: items.count
     // The cells drawn. Passive items are hidden, as waybar hides them
     // (`show-passive-items` is false by default), and the Row closes up.
@@ -67,8 +69,12 @@ Row {
                 }
             }
 
+            // The focus moves to this output first, so that a window the
+            // applet maps (Nextcloud's dialog, a settings window from a menu
+            // entry) opens on the screen that was clicked.
             function openMenu(): void {
                 root.closeMenus();
+                Sway.focusOutput(root.output, null);
                 menu.visible = true;
             }
             function closeMenu(): void {
@@ -82,12 +88,13 @@ Row {
 
             onClicked: event => {
                 tooltipShown = false;
+                const item = modelData;
                 if (event.button === Qt.MiddleButton)
-                    modelData.secondaryActivate();
-                else if (event.button === Qt.RightButton || modelData.onlyMenu)
+                    Sway.focusOutput(root.output, () => item.secondaryActivate());
+                else if (event.button === Qt.RightButton || item.onlyMenu)
                     menuOpen ? closeMenu() : openMenu();
                 else
-                    modelData.activate();
+                    Sway.focusOutput(root.output, () => item.activate());
             }
             // As waybar: one step per notch, -1 for up or left.
             onWheel: event => {

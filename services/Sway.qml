@@ -41,6 +41,33 @@ Singleton {
         Quickshell.execDetached(["swaymsg", "workspace \"" + name.replace(/["\\]/g, "\\$&") + "\""]);
     }
 
+    // Focus an output, then call `then`. sway maps a new window on the
+    // focused output, and a click on the bar (a layer surface) does not move
+    // the focus: a tray applet's window would open on another screen. The
+    // callback runs once swaymsg has exited, so the focus has moved by then.
+    function focusOutput(name: string, then: var): void {
+        // A second click while swaymsg runs does not wait for it.
+        if (name === "" || name === focusedOutput || outputFocus.running) {
+            if (then)
+                then();
+            return;
+        }
+        outputFocus.after = then ?? null;
+        outputFocus.command = ["swaymsg", "focus output \"" + name.replace(/["\\]/g, "\\$&") + "\""];
+        outputFocus.running = true;
+    }
+
+    Process {
+        id: outputFocus
+        property var after: null
+        onExited: {
+            const f = after;
+            after = null;
+            if (f)
+                f();
+        }
+    }
+
     // One swaymsg at a time, and one more run if an event came meanwhile.
     property bool workspacesDirty: false
     function readWorkspaces(): void {
