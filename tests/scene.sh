@@ -9,6 +9,7 @@
 #   tests/scene.sh mode <name>      enter a sway mode ("default" leaves it)
 #   tests/scene.sh present          enter the long cheat-sheet mode
 #   tests/scene.sh long             enter the longer one (no room for a note)
+#   tests/scene.sh chips            enter the mode with color chips
 #   tests/scene.sh focus-other      add a second output if needed, put it right of
 #                                   HEADLESS-1 (1920x1080, scale 1) and focus it
 #   tests/scene.sh focus-main       focus HEADLESS-1 again
@@ -28,6 +29,7 @@ PRESENT="present: n next · p previous · b blank · z zoom · Escape leave the 
 # Longer than the room a 600 px note leaves (matrix case NW). Both names
 # are modes of tests/sway-nested.conf.
 LONG="present: n next · p previous · b blank · z zoom · f freeze · r reload · s swap screens · t timer · h hide notes · Escape leave the fictional cheat sheet that runs on past the clock"
+CHIPS="titlebar: @base08:r @base0B:g @base0D:b x reset"
 
 n() { "$REPO/tests/nested.sh" run "$@"; }
 msg() { n swaymsg -q -- "$@"; }
@@ -96,6 +98,7 @@ case ${1:-} in
     mode) msg mode "\"$2\"" ;;
     present) msg mode "\"$PRESENT\"" ;;
     long) msg mode "\"$LONG\"" ;;
+    chips) msg mode "\"$CHIPS\"" ;;
     focus-other | plug)
         name=$(other)
         if [ -z "$name" ]; then

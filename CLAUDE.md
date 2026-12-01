@@ -15,7 +15,7 @@ Spec: `docs/SPEC.md` · Plan and milestones: `docs/PLAN.md` · Configs being rep
 - `tests/nested.sh run tests/wheel.py notch <n>` (negative: up) or `finger <px> <frames>`: wheel notches or a touchpad swipe at the cursor position
 - `tests/nested.sh run tests/frames.py <dir> "<ms> run <command>" "<ms> shot" ...`: frame series. Commands and region shots on a schedule, each shot stamped with its frame time, plus `<dir>/sheet.png` and `frames.json`
 - `make log`: follow the nested Quickshell log
-- `make test`: `node --test tests/*.test.mjs` (unit tests for `services/Rules.js` and `services/Markup.js`)
+- `make test`: `node --test tests/*.test.mjs` (unit tests for `services/Rules.js`, `services/Markup.js` and `services/ModeName.js`)
 - `tests/strip-frames.py <dir> <label> <slow> <ms...> [-- command]`: frame series of the bar strip through grim, from the host. Pair it with `call debug slow <factor>`, and reset the factor to 1 afterwards.
 - `tests/clip.sh <round> [scene...]`: review clips through wf-recorder (lossless, bottom 96 px of HEADLESS-1) into `.test/clips/<round>/`, one per scene plus `all.mp4`. `tests/clip-ab.py OUT.mp4 A.mp4 B.mp4 ...` stacks clips aligned on the first frame with the note edge. Play at native size: `mpv --loop --video-unscaled=yes`.
 - `make lint`: `qmllint` on all QML files through `tests/lint.sh` (needs `qt6-qtdeclarative-devel`)
@@ -30,7 +30,7 @@ Spec: `docs/SPEC.md` · Plan and milestones: `docs/PLAN.md` · Configs being rep
 - The bar window is never hidden or unmapped, and a theme change never calls `Quickshell.reload()`. Both drop the exclusive zone and re-tile every window.
 - All transient content (OSD, notes, critical, rich card) goes in the overlay window, never in the bar window.
 - Colors only from `Theme`, durations and easing only from `Motion`. No raw hex values in views.
-- `services/Rules.js` and `services/Markup.js` stay pure JS (no QML imports) so `node` can test them.
+- `services/Rules.js`, `services/Markup.js` and `services/ModeName.js` stay pure JS (no QML imports) so `node` can test them.
 - Every tracked notification must close eventually (expire, dismiss, action or `CloseNotification`). A notification that never closes hangs blocking senders such as `notify-send -A`.
 - IMPORTANT: test notifications, screenshots and docs use fictional text only.
 
@@ -110,4 +110,5 @@ Spec: `docs/SPEC.md` · Plan and milestones: `docs/PLAN.md` · Configs being rep
 - sway starts `swaybar_command` at config load only, not after the bar dies or on a hotplug. `90-bar.conf` keeps waybar's block commented out so that a `swaymsg reload` does not bring waybar back.
 - A `FileView` that has loaded once returns the previous file's text from `text()` after its `path` changes. Read a path that changes through a fresh object (`Theme.readFile`).
 - Quickshell ignores dbusmenu's `ItemsPropertiesUpdated` (changed labels and checkmarks). A menu refreshes only on `LayoutUpdated` or when it gains a reference, so `TrayMenu` holds a second `QsMenuOpener` while it is visible. A mapped menu that changes size keeps its old frame until the next open.
+- A `Text` hidden while its text or width changes can keep a stale `truncated`. `Mode.qml` derives `elided` from its widths instead.
 - A click on the bar (a layer surface) does not move sway's focus, and new windows map on the focused output. Tray clicks go through `Sway.focusOutput()` first. XWayland apps that place their own popups (the Nextcloud AppImage) read a stale X pointer position after a click on the bar.
