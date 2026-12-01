@@ -103,6 +103,7 @@ PanelWindow {
     // waybar: the tray box has 7 px padding on both sides.
     Tray {
         id: tray
+        output: win.output
         anchors.right: parent.right
         anchors.rightMargin: 7
     }
