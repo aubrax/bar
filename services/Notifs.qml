@@ -27,6 +27,7 @@ import "Rules.js" as Rules
 //   cls        Rules.classify() result
 //   tag        x-canonical-private-synchronous hint, or ""
 //   restored   true for a reload survivor (the views skip the entry animation)
+//   past       for a note shown again from history (restore()): its place, "3/20", else ""
 //   replaced   true when it took the place of a note with the same synchronous tag
 //   remaining  display time left in ms (Infinity: never expires)
 //   running    whether the display timer runs (false while queued or under an OSD)
@@ -84,6 +85,7 @@ Singleton {
             cls: cls,
             tag: "",
             restored: false,
+            past: "",
             replaced: false,
             remaining: cls.timeout > 0 ? cls.timeout : Infinity,
             running: false,
@@ -428,6 +430,8 @@ Singleton {
         e.waitUntil = null;
         if (e.cls.history)
             remember(e);
+        if (e.past)
+            walkUntil = Date.now() + walkReset;
         if (hidden.includes(e))
             hidden = hidden.filter(h => h !== e);
         if (queue.includes(e))
@@ -451,6 +455,9 @@ Singleton {
                 urgency: e.data.urgency,
                 time: e.data.time
             }].concat(persist.history).slice(0, historySize);
+        // A walk through history goes on from the same entry.
+        if (walk >= 0)
+            walk = Math.min(walk + 1, persist.history.length - 1);
     }
 
     // ---- timers --------------------------------------------------------
@@ -668,13 +675,29 @@ Singleton {
         reschedule();
     }
 
-    // Shows the newest history entry again as a note without actions. It
-    // has no D-Bus object, and goes back to history when it closes.
+    // Stepping back through history (#2): `walk` is the index of the entry
+    // shown last, -1 before the first press. The walk starts again from
+    // the newest once no past note shows or waits and `walkReset` ms have
+    // passed since the last press or since the last past note left.
+    readonly property int walkReset: 10000
+    property int walk: -1
+    property real walkUntil: 0
+
+    // Shows the next older history entry as a note without actions, the
+    // newest on the first press. The entry stays in history. A past note on
+    // display or waiting gives its place to the next one, so that repeated
+    // presses roll back through history. It has no D-Bus object.
     function restore(): void {
-        if (persist.history.length === 0)
+        const count = persist.history.length;
+        if (count === 0)
             return;
-        const h = persist.history[0];
-        persist.history = persist.history.slice(1);
+        const old = [current].concat(queue).find(q => q && q.past) ?? null;
+        if (!old && Date.now() > walkUntil)
+            walk = -1;
+        // Past the oldest, the oldest shows again.
+        walk = Math.min(walk + 1, count - 1);
+        walkUntil = Date.now() + walkReset;
+        const h = persist.history[walk];
         const e = entry(null, Object.assign({
             id: 0,
             value: null
@@ -687,11 +710,23 @@ Singleton {
         }), {
             kind: "note",
             timeout: 5000,
-            history: true,
+            // Already in history.
+            history: false,
             // It answers a key press, like its DND exception (Q8).
             overFullscreen: true
         }));
-        enqueue(e);
+        e.past = (walk + 1) + "/" + count;
+        if (old && old === current) {
+            // Not `replaced`: the next line rolls in.
+            show(e, old.output);
+            close(old, "expire");
+        } else if (old) {
+            e.waitUntil = old.waitUntil;
+            queue = queue.map(q => q === old ? e : q);
+            close(old, "expire");
+        } else {
+            enqueue(e);
+        }
         reschedule();
     }
 
@@ -706,6 +741,7 @@ Singleton {
             value: e.data.value,
             output: e.output,
             restored: e.restored,
+            past: e.past,
             running: e.running,
             remaining: e.running && e.deadline !== null ? e.deadline - Date.now() : isFinite(e.remaining) ? e.remaining : -1
         };
@@ -733,6 +769,7 @@ Singleton {
             hidden: hidden.length,
             history: persist.history.length,
             newest: persist.history.length > 0 ? persist.history[0].summary : "",
+            walk: walk,
             tracked: server.trackedNotifications.values.length
         });
     }
