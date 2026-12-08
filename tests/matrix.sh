@@ -2096,6 +2096,34 @@ case_SC() {
 # the removed output: the next workspace event crashed the live bar five
 # times and hung it once (PLAN.md section 8, M8 findings). Sway.qml now
 # reads the workspaces with swaymsg.
+# A powered-off output (#1): its windows get no frames, so a Row never lays
+# out. The span still follows a new workspace and a tray cell that left,
+# since the bar measures them from the items' own widths. The button "8"
+# adds 26 px on the left, the hidden cell gives back 16 + 14 px on the right.
+case_PW() {
+    local f=0 log0 left right
+    prepare
+    reset_notifs
+    read -r left right <<< "$(state "(lambda b: '%d %d' % (b['leftEnd'], b['trayStart']))($(bar1))")"
+    log0=$(wc -l < "$T/logs/quickshell.log")
+    n swaymsg -q output HEADLESS-1 power off
+    sleep 0.5
+    n swaymsg -q workspace 8
+    scene tray 2 Passive
+    sleep 1
+    send "Power test" "fictional test" > /dev/null
+    sleep 2
+    check "span (x, end) and clock x while the output is off" "$(view "(v['span']['x'], v['span']['end'], v['clock']['x'])")" "($((left + 26 + 8)), $((right + 30 - 8)), $((left + 26 + 8)))" || f=1
+    n swaymsg -q output HEADLESS-1 power on
+    sleep 1.5
+    check "bar after power on: last workspace, left end, tray start" "$(state "(lambda b: (b['workspaces'][-1], b['leftEnd'], b['trayStart']))($(bar1))")" "('8', $((left + 26)), $((right + 30)))" || f=1
+    check "span check warnings (#1)" "$(tail -n +"$log0" "$T/logs/quickshell.log" | grep -c '(#1)' || true)" 0 || f=1
+    scene tray 2 Active
+    n swaymsg -q workspace 2
+    reset_notifs
+    return $f
+}
+
 case_LID() {
     local f=0 pid i log samples avg
     prepare
