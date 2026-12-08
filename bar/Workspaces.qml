@@ -13,6 +13,23 @@ Row {
 
     required property string output
 
+    // The width of the buttons, from their own widths (#1). A Row lays out
+    // its children, and sets its own width, only when its window draws a
+    // frame. An output that gets no frames (powered off) left the Row at
+    // its old width, and a note placed from it covered the new button.
+    // `built` changes when the Repeater adds or removes a button: itemAt()
+    // alone gives the binding nothing to follow.
+    property int built: 0
+    readonly property real contentWidth: {
+        let w = built * 0;
+        for (let i = 0; i < buttons.count; i++) {
+            const b = buttons.itemAt(i);
+            if (b)
+                w += b.width;
+        }
+        return w;
+    }
+
     // Wheel travel not yet turned into a step, in angleDelta units: a
     // wheel notch is 120. Touchpad and TrackPoint scrolling come with pixel
     // deltas, and 60 px count as one notch: their angleDelta is 12 per px,
@@ -65,6 +82,9 @@ Row {
     }
 
     Repeater {
+        id: buttons
+        onItemAdded: root.built += 1
+        onItemRemoved: root.built += 1
         model: ScriptModel {
             values: Sway.workspacesOn(root.output)
         }
