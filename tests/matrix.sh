@@ -834,6 +834,51 @@ case_N18() {
     return $f
 }
 
+# Stepping back through history (#2): each restore shows the next older
+# entry, a press while one shows rolls to the next, the history keeps its
+# entries, and the walk starts again from the newest 10 s after the last
+# past note left.
+case_N19() {
+    local f=0 h p
+    reset_notifs
+    # A walk left by an earlier case ends 10 s after its last note left.
+    sleep 10.5
+    for s in "History one" "History two" "History three"; do
+        send -t 300 "$s" "fictional test" > /dev/null
+    done
+    sleep 4
+    h=$(notif "d['history']")
+    check "newest history entry" "$(notif "d['newest']")" "History three" || f=1
+    ipc notify restore
+    sleep 1.5
+    p=$(notif "(d['note']['summary'], d['note']['past'], d['history'])")
+    check "first press: the newest, 1/$h, history kept" "$p" "('History three', '1/$h', $h)" || f=1
+    shot N19 first > /dev/null
+    ipc notify restore
+    sleep 0.2
+    check "second press while it shows: rolls to the next" "$(view "v['rolling']")" True || f=1
+    sleep 1
+    check "second press: the next older, 2/$h" "$(notif "(d['note']['summary'], d['note']['past'])")" "('History two', '2/$h')" || f=1
+    check "counter shows the place" "$(view "v['counter']")" "2/$h" || f=1
+    shot N19 second > /dev/null
+    # 5 s on display, then the leave.
+    sleep 5.5
+    check "the past note left" "$(notif "d['visible']")" False || f=1
+    ipc notify restore
+    sleep 0.5
+    check "press within 10 s: the walk goes on" "$(notif "(d['note']['summary'], d['note']['past'])")" "('History one', '3/$h')" || f=1
+    ipc notify dismiss
+    sleep 10.5
+    ipc notify restore
+    sleep 0.5
+    check "after 10 s: the newest again" "$(notif "(d['note']['summary'], d['note']['past'])")" "('History three', '1/$h')" || f=1
+    ipc notify dismiss
+    sleep 1.5
+    check "nothing added to history" "$(notif "(d['history'], d['newest'])")" "($h, 'History three')" || f=1
+    reset_notifs
+    return $f
+}
+
 # ---- note view (M4) -----------------------------------------------------
 
 # One field of the note view on HEADLESS-1, as a Python expression on `v`.

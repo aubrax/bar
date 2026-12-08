@@ -365,7 +365,9 @@ Item {
             critical: e.cls.kind === "critical",
             background: e.cls.background || "base01",
             rich: rich,
-            picture: rich ? pictureOf(d) : ""
+            picture: rich ? pictureOf(d) : "",
+            // A note shown again from history: its place, "3/20".
+            position: e.past
         };
     }
 
@@ -693,12 +695,13 @@ Item {
             }
         }
 
-        // While others wait: +N at the right end of the span.
+        // At the right end of the span: the place of a note shown again from
+        // history ("3/20"), and +N while others wait.
         BarText {
             id: counter
-            visible: Notifs.queued > 0
+            visible: text !== ""
             x: root.regionW - 7 - implicitWidth
-            text: "+" + Notifs.queued
+            text: [root.front.snap ? root.front.snap.position : "", Notifs.queued > 0 ? "+" + Notifs.queued : ""].filter(t => t !== "").join(" ")
             color: root.critical ? Theme.onCritical : Theme.base04
         }
     }
