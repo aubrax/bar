@@ -794,6 +794,12 @@ Found on branch `feat-history-walk` on 2026-12-08, after the owner asked for a w
 
 - **`restore()` was not incremental.** The restored entry left the list and went back on top of it when it closed, so a press after the note had left showed the same entry again. Only presses made while the earlier note still showed or waited reached older entries. `restore()` now reads `history[walk]` without removing it, and a past note closes without being remembered again. Owner's choices: a press while a past note shows rolls to the next one, the walk starts again after 10 s, and the note shows its place (`3/20`). Matrix case N19 covers it.
 
+### Note over the workspace buttons (#1)
+
+Reported by the owner on 2026-12-08: after `$mod+<number>` created a workspace on the laptop output while a note showed, the note stayed drawn over the workspace buttons until it left. Not reproduced in the nested session: the span follows `Bar.leftEnd` on every frame with the note open, with a note arriving in the same ms as the workspace (frame series), with a button inserted mid-row, with a sway mode shown, on a second output and after three unplug and plug cycles. The live instance's `debug state` (read with the owner's go-ahead) was consistent afterwards: the eDP-1 overlay paired with its own bar, span at `leftEnd + 8`, bar serials at 40 to 42 from earlier hotplugs.
+
+`NoteView.checkSpan()` now checks the clock's place 500 ms after the span opens and after every workspace change while it shows, against the left section measured from the buttons' own widths (`Bar.leftExtent()`). A mismatch logs `note: span does not start after the left section (#1)` with the overlay's and the bar's output, the clock's x, the Row's width, the buttons' sum, the button names and sway's list. Next time: `journalctl --user -u bar.service | grep '(#1)'`. The fields tell a missing bar (`bar` null), the wrong bar (another output), a Row not laid out yet (`row` differs from `sum`) and a stale workspace list (`names` differs from `sway`) apart.
+
 ### Open questions for the owner
 
 These are questions about how bar looks or behaves, so M0 does not settle them. Q3 to Q9 are gaps in the SPEC that M1 had to fill to build the core, Q10 to Q12 are the same for the OSD view (M3), Q13 to Q15 for the note view (M4), Q16 to Q21 for rich mode and input (M5), and Q22 to Q26 for outputs and theme switches (M6, numbered Q16 to Q20 on its branch and renumbered at the merge with M5). Each is built as described and stays that way unless the owner decides otherwise.
