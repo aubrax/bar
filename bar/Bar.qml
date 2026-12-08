@@ -23,8 +23,11 @@ PanelWindow {
     readonly property int noteMinimum: 600
     // The bounds of the note's center span (docs/SPEC.md section 4): the
     // end of the left section and the start of the tray, 8 px gap each.
-    readonly property real leftEnd: mode.visible ? mode.x + mode.width : workspaces.width
-    readonly property real trayStart: tray.x
+    // Both come from the items' own widths, never from a Row's width: a Row
+    // lays out only when its window draws a frame, and a window on an
+    // output that gets no frames kept the old width (#1).
+    readonly property real leftEnd: mode.visible ? mode.x + mode.width : workspaces.contentWidth
+    readonly property real trayStart: width - 7 - tray.contentWidth
     // Where the pointer last moved on the bar (Q21). A note that opens
     // under a resting pointer pauses at once: the overlay gets no pointer
     // enter until the pointer moves, but the bar still holds it then.
@@ -111,9 +114,9 @@ PanelWindow {
     // waybar: 4 px margin after the workspaces, 2 px between modules.
     Mode {
         id: mode
-        x: workspaces.width + 6
+        x: workspaces.contentWidth + 6
         // Depends on the tray and its own x only, never on its width.
-        maxWidth: win.noteOpen ? tray.x - 8 - win.noteMinimum - 8 - x : -1
+        maxWidth: win.noteOpen ? win.trayStart - 8 - win.noteMinimum - 8 - x : -1
     }
 
     Clock {

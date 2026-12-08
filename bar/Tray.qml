@@ -35,6 +35,9 @@ Row {
     }
 
     spacing: 14
+    // The width of the shown cells, without the Row's layout pass, which
+    // runs only when the window draws a frame (#1, Workspaces.contentWidth).
+    readonly property real contentWidth: shown * 16 + Math.max(0, shown - 1) * spacing
 
     function cell(index: int): var {
         return items.itemAt(index);

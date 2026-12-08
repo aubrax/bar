@@ -108,7 +108,7 @@ The rule in section 5 decides the kind: only the apps `volume`, `brightness` and
 
 Rich card (decision D1): it sits in the overlay's upper 72 px, at the note region's left edge (right of the separator). It is a `base01` card, 72 px high, with a 4 px frame around a thumbnail 64 px high at the picture's aspect ratio, no wider than the note region (M5 choice, Q17). `notify-send -i <file>` arrives as `image://icon/<path>`, and the card loads the file itself at the physical size it draws. The picture loads in the background from the moment the line shows, since decoding a screenshot on the GUI thread blocks for 150 to 350 ms (`PLAN.md` section 8, M5 findings). A picture that does not load gives no card.
 
-Center span: while a note is visible, it runs from the end of the left section (plus 8 px) to the start of the tray (minus 8 px). From left to right, it holds the compact clock `HH:mm`, a `│` separator in `base03`, then the note line.
+Center span: while a note is visible, it runs from the end of the left section (plus 8 px) to the start of the tray (minus 8 px). Both ends come from the items' own widths (workspace buttons, mode label, shown tray cells), never from a `Row`'s width: a `Row` lays out only when its window draws a frame (#1). From left to right, it holds the compact clock `HH:mm`, a `│` separator in `base03`, then the note line.
 
 - The compact clock is the bar's clock box made narrow: `base07` on `base00` with 7 px padding (54 px). With seconds shown in the bar, it is `HH:mm` too: the full text is then left-aligned, so the seconds leave on the right (M7, Q15).
 - The separator takes one character cell (8 px) on the bar's background.

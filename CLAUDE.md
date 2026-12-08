@@ -88,6 +88,7 @@ Spec: `docs/SPEC.md` · Plan and milestones: `docs/PLAN.md` · Configs being rep
 - `tests/pixel.py` reads scale 2 screenshots. Set `PX_SCALE=1` for the second output (1920x1080, scale 1).
 - While a window is torn down after an unplug, its `modelData` is null for a moment. Read the screen name through `modelData?.name`.
 - Every hot reload logs WARN lines (`qt.qml.propertyCache.append` from the `Quickshell.Widgets` wrappers, `I3 event socket disconnected`). A check for warnings in the Quickshell log must not span a reload.
+- A `Row` lays out (sets its width and its children's x) only when its window draws a frame. A window on an output without frames (powered off) keeps the old width: never place anything in another window from a `Row`'s width. `Bar.leftEnd` and `trayStart` sum the items' own widths (#1). `swaymsg output HEADLESS-1 power off` reproduces it.
 - `seat seat0 cursor set 0 <y>` leaves x unchanged: a 0 coordinate means "keep".
 - sway does not slide popups of layer surfaces back onto the output. Anchor popups near an edge so that they grow away from it.
 - The nested session has `tests/bin` first on `PATH`: `darkman get` is the stub, which answers from `.test/darkman-mode` or fails.
