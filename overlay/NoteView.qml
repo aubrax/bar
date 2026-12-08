@@ -781,6 +781,47 @@ Item {
 
     // ---- debug ----
 
+    // Issue #1: a note was seen drawn over the workspace buttons on the live
+    // desktop after a new workspace appeared. Once the span is open, and
+    // after every workspace change while it shows, the clock's place is
+    // checked against the bar's left section measured from its buttons. A
+    // mismatch goes to the log with everything needed to explain it.
+    Timer {
+        id: spanCheck
+        interval: 500
+        onTriggered: root.checkSpan()
+    }
+    onPhaseChanged: {
+        if (phase === "open")
+            spanCheck.restart();
+    }
+    Connections {
+        target: Sway
+        function onWorkspacesChanged(): void {
+            if (root.active)
+                spanCheck.restart();
+        }
+    }
+    function checkSpan(): void {
+        if (phase !== "open")
+            return;
+        const b = bar;
+        const ext = b ? b.leftExtent() : null;
+        const want = ext ? Math.round((ext.mode > 0 ? ext.sum + 6 + ext.mode : ext.sum) + 8) : -1;
+        if (b && b.output === output && Math.abs(clockBox.x - want) <= 1)
+            return;
+        console.warn("note: span does not start after the left section (#1)", JSON.stringify({
+            output: output,
+            bar: b ? b.output : null,
+            clockX: clockBox.x,
+            spanX: spanX,
+            want: want,
+            c: c,
+            left: ext,
+            sway: Sway.workspacesOn(output).map(w => w.name)
+        }));
+    }
+
     function debugState(): var {
         const s = front.snap;
         return {

@@ -82,6 +82,27 @@ PanelWindow {
         }
     }
 
+    // Issue #1 (a note seen over the workspace buttons, not reproduced in
+    // the nested session): the left section measured from the buttons' own
+    // widths, without the Row's layout pass, for NoteView.checkSpan().
+    function leftExtent(): var {
+        let sum = 0;
+        const names = [];
+        for (const c of workspaces.children) {
+            if (c.modelData !== undefined && c.visible) {
+                sum += c.width;
+                names.push(c.modelData.name);
+            }
+        }
+        return {
+            row: workspaces.width,
+            sum: sum,
+            names: names,
+            mode: mode.visible ? mode.width : 0,
+            leftEnd: leftEnd
+        };
+    }
+
     Workspaces {
         id: workspaces
         output: win.output
